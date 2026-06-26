@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Lay That Egg!</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Fredoka One', cursive;
+    background: #FFE566;
+    overflow: hidden;
+    height: 100dvh;
+    width: 100vw;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  #game {
+    position: relative;
+    width: 100vw;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  /* ── CLOUDS ── */
+  .cloud {
+    position: absolute;
+    background: rgba(255,255,255,0.5);
+    border-radius: 50px;
+    pointer-events: none;
+  }
+
+  /* ── SCORE ── */
+  #score-display {
+    position: absolute;
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: clamp(2rem, 8vw, 3.5rem);
+    color: #7B4A00;
+    text-shadow: 2px 3px 0 #FFB800;
+    z-index: 10;
+    pointer-events: none;
+  }
+  #score-display.pop { animation: scorePop 0.3s ease; }
+  @keyframes scorePop {
+    0%   { transform: translateX(-50%) scale(1); }
+    50%  { transform: translateX(-50%) scale(1.45); }
+    100% { transform: translateX(-50%) scale(1); }
+  }
+
+  /* ── CHICKEN ── */
+  #chicken-area {
+    position: absolute;
+    top: 56px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    cursor: pointer;
+    z-index: 5;
+    pointer-events: none;
+  }
+  #chicken {
+    font-size: clamp(80px, 22vw, 130px);
+    line-height: 1;
+    filter: drop-shadow(0 8px 12px rgba(0,0,0,0.2));
+    animation: idleBounce 1.6s ease-in-out infinite;
+  }
+  #chicken.lay-anim { animation: layBounce 0.25s ease; }
+  @keyframes idleBounce {
+    0%,100% { transform: translateY(0); }
+    50%      { transform: translateY(-8px); }
+  }
+  @keyframes layBounce {
+    0%   { transform: translateY(0) rotate(0deg); }
+    40%  { transform: translateY(-14px) rotate(-8deg); }
+    70%  { transform: translateY(4px) rotate(4deg); }
+    100% { transform: translateY(0) rotate(0deg); }
+  }
+  #tap-hint {
+    margin-top: 4px;
+    font-size: clamp(0.8rem, 3.5vw, 1rem);
+    color: #A0631A;
+    animation: hintPulse 1.6s ease-in-out infinite;
+  }
+  @keyframes hintPulse {
+    0%,100% { opacity: 1; }
+    50%      { opacity: 0.3; }
+  }
+
+  /* ── EGG ── */
+  #egg {
+    position: absolute;
+    width: 32px;
+    height: 42px;
+    background: radial-gradient(ellipse at 35% 30%, #FFFDF0 60%, #E8DFC8 100%);
+    border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+    box-shadow: 2px 4px 10px rgba(0,0,0,0.25), inset -3px -3px 6px rgba(0,0,0,0.06);
+    display: none;
+    z-index: 6;
+    transform: translateX(-50%);
+  }
+  #egg.wobble { animation: eggWobble 0.35s ease-in-out infinite alternate; }
+  @keyframes eggWobble {
+    0%   { transform: translateX(-50%) rotate(-5deg); }
+    100% { transform: translateX(-50%) rotate(5deg); }
+  }
+
+  /* ── SPLAT ── */
+  #splat {
+    position: absolute;
+    display: none;
+    font-size: 52px;
+    z-index: 7;
+    pointer-events: none;
+    transform: translateX(-50%);
+  }
+  #splat.show {
+    display: block;
+    animation: splatBurst 0.55s ease forwards;
+  }
+  @keyframes splatBurst {
+    0%   { transform: translateX(-50%) scale(0.2); opacity: 1; }
+    60%  { transform: translateX(-50%) scale(1.4); opacity: 0.9; }
+    100% { transform: translateX(-50%) scale(1.1); opacity: 0; }
+  }
+
+  /* ── BASKET ── */
+  #basket-wrap {
+    position: absolute;
+    bottom: 28px;
+    transform: translateX(-50%);
+    z-index: 5;
+  }
+  #basket-wrap.catch { animation: basketCatch 0.35s ease; }
+  @keyframes basketCatch {
+    0%,100% { transform: translateX(-50%) scale(1); }
+    30%      { transform: translateX(-50%) scale(1.2, 0.8); }
+    65%      { transform: translateX(-50%) scale(0.9, 1.12); }
+  }
+  #basket { width: 100%; display: block; }
+
+  /* ── GROUND ── */
+  #ground {
+    position: absolute;
+    bottom: 0; left: 0;
+    width: 100%; height: 28px;
+    background: linear-gradient(to bottom, #C8973A, #A07030);
+  }
+  #ground::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; height: 6px;
+    background: #E8B050;
+  }
+
+  /* ── FLASH ── */
+  #flash {
+    position: absolute; inset: 0;
+    pointer-events: none; z-index: 20; opacity: 0;
+  }
+  #flash.red  { background: #FF3333; animation: flashAnim 0.4s ease forwards; }
+  #flash.gold { background: #FFD700; animation: flashAnim 0.22s ease forwards; }
+  @keyframes flashAnim {
+    0%   { opacity: 0.5; }
+    100% { opacity: 0; }
+  }
+
+  /* ── SCREENS (shared) ── */
+  .screen {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    z-index: 30;
+    background: #FFE566;
+    gap: 14px;
+    padding: 24px 20px;
+  }
+  .screen.hidden { display: none; }
+
+  .screen-chicken { font-size: clamp(72px, 22vw, 130px); line-height: 1; }
+  .screen-title {
+    font-size: clamp(2rem, 9vw, 3.8rem);
+    color: #7B4A00;
+    text-shadow: 3px 4px 0 #FFB800;
+    text-align: center; line-height: 1.1;
+  }
+  .btn {
+    padding: 13px 38px;
+    background: #FF8C00; color: #fff;
+    font-family: 'Fredoka One', cursive;
+    font-size: clamp(1.1rem, 4.5vw, 1.6rem);
+    border: none; border-radius: 50px; cursor: pointer;
+    box-shadow: 0 5px 0 #B85E00;
+    transition: transform 0.1s, box-shadow 0.1s;
+    -webkit-tap-highlight-color: transparent;
+    min-width: 180px; text-align: center;
+  }
+  .btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #B85E00; }
+  .btn.secondary {
+    background: #A0631A;
+    box-shadow: 0 5px 0 #6B3F00;
+    font-size: clamp(0.95rem, 3.8vw, 1.3rem);
+    padding: 10px 28px;
+    min-width: 150px;
+  }
+  .btn.secondary:active { box-shadow: 0 2px 0 #6B3F00; }
+
+  /* ── BASKET width transition ── */
+  #basket-wrap { transition: width 0.4s ease; }
+
+  /* ── START SCREEN ── */
+  #start-screen { gap: 10px; }
+  #start-deco-chicken {
+    font-size: clamp(80px, 24vw, 130px);
+    line-height: 1;
+    filter: drop-shadow(0 8px 14px rgba(0,0,0,0.18));
+    animation: idleBounce 1.6s ease-in-out infinite;
+    pointer-events: none;
+  }
+  #start-playing-as {
+    font-size: clamp(0.8rem, 3.2vw, 1.05rem);
+    color: #A0631A;
+    text-align: center;
+    margin-bottom: 4px;
+  }
+  #start-playing-as span { color: #7B4A00; }
+  .btn.play-btn {
+    font-size: clamp(1.4rem, 6vw, 2rem);
+    padding: 16px 60px;
+    min-width: 200px;
+    letter-spacing: 0.02em;
+  }
+  #start-screen .sec-row { display: flex; gap: 12px; margin-top: 4px; }
+
+  /* ── USERNAME SCREEN ── */
+  #username-screen .username-box {
+    background: #fff8e1;
+    border: 3px solid #E8A050;
+    border-radius: 20px;
+    padding: 24px 20px;
+    display: flex; flex-direction: column; align-items: center; gap: 14px;
+    width: min(340px, 90vw);
+  }
+  #username-screen .box-title {
+    font-size: clamp(1.3rem, 5.5vw, 1.9rem);
+    color: #7B4A00;
+  }
+  #username-input {
+    width: 100%;
+    padding: 12px 16px;
+    font-family: 'Fredoka One', cursive;
+    font-size: clamp(1rem, 4vw, 1.3rem);
+    border: 3px solid #E8A050;
+    border-radius: 50px;
+    background: #fff;
+    color: #7B4A00;
+    text-align: center;
+    outline: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #username-input::placeholder { color: #C8A050; }
+  #username-input:focus { border-color: #FF8C00; }
+  #username-error {
+    font-size: 0.9rem; color: #cc3300;
+    min-height: 1.2em;
+  }
+
+  /* ── GAME OVER SCREEN ── */
+  #gameover-screen .score-box {
+    background: #fff8e1;
+    border: 3px solid #E8A050;
+    border-radius: 20px;
+    padding: 18px 28px;
+    text-align: center;
+    width: min(300px, 85vw);
+  }
+  #gameover-screen .score-label {
+    font-size: clamp(0.85rem, 3.5vw, 1.2rem);
+    color: #A0631A;
+  }
+  #gameover-screen .score-big {
+    font-size: clamp(3rem, 13vw, 5.5rem);
+    color: #7B4A00;
+    text-shadow: 3px 4px 0 #FFB800;
+    line-height: 1.1;
+  }
+  #gameover-screen .row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+  #gameover-screen .new-best {
+    font-size: clamp(0.85rem, 3.5vw, 1.1rem);
+    color: #FF8C00;
+    min-height: 1.4em;
+  }
+
+  /* ── LEADERBOARD SCREEN ── */
+  #leaderboard-screen .lb-box {
+    background: #fff8e1;
+    border: 3px solid #E8A050;
+    border-radius: 20px;
+    padding: 16px 12px 20px;
+    width: min(360px, 92vw);
+    max-height: 62vh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  #leaderboard-screen .lb-title {
+    font-size: clamp(1.4rem, 5.5vw, 2rem);
+    color: #7B4A00;
+    text-align: center;
+    margin-bottom: 12px;
+  }
+  .lb-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 10px;
+    border-radius: 12px;
+    margin-bottom: 6px;
+  }
+  .lb-row:nth-child(odd) { background: rgba(255,200,80,0.2); }
+  .lb-rank {
+    font-size: clamp(1rem, 4vw, 1.3rem);
+    width: 36px; text-align: center; flex-shrink: 0;
+    color: #7B4A00;
+  }
+  .lb-name {
+    flex: 1;
+    font-size: clamp(0.95rem, 3.8vw, 1.25rem);
+    color: #5A3400;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .lb-score {
+    font-size: clamp(1rem, 4vw, 1.35rem);
+    color: #FF8C00;
+    flex-shrink: 0;
+  }
+  .lb-empty {
+    text-align: center; color: #A0631A;
+    font-size: clamp(0.9rem, 3.5vw, 1.1rem);
+    padding: 20px 0;
+  }
+  .lb-row.highlight { background: rgba(255,160,0,0.25); }
+  #lb-you-tag {
+    font-size: 0.7em; color: #FF8C00; margin-left: 4px;
+  }
+  .medal { font-size: 1.2em; }
+
+  /* ── EGG CRACK (miss) ── */
+  @keyframes eggShake {
+    0%,100% { transform: translateX(-50%) rotate(0deg) scale(1); }
+    20%     { transform: translateX(-50%) rotate(-14deg) scale(1.12); }
+    40%     { transform: translateX(-50%) rotate(12deg) scale(1.06); }
+    60%     { transform: translateX(-50%) rotate(-10deg) scale(1.1); }
+    80%     { transform: translateX(-50%) rotate(8deg) scale(1.04); }
+  }
+  #splat.crack-miss { display: block; animation: eggShake 0.32s ease forwards; }
+
+  /* ── BABY CHICK (game over) ── */
+  #chick-wrap {
+    position: absolute;
+    z-index: 9;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    pointer-events: none;
+    transform: translateX(-50%);
+  }
+  #chick-wrap.visible { display: flex; }
+
+  #chick-bubble {
+    background: #fff;
+    color: #7B4A00;
+    font-size: clamp(0.9rem, 3.5vw, 1.2rem);
+    padding: 7px 18px;
+    border-radius: 20px;
+    border: 3px solid #FFB800;
+    white-space: nowrap;
+    position: relative;
+    opacity: 0;
+    transform: scale(0.6);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+  #chick-bubble.show { opacity: 1; transform: scale(1); }
+  #chick-bubble::after {
+    content: '';
+    position: absolute;
+    bottom: -11px; left: 50%;
+    transform: translateX(-50%);
+    border: 7px solid transparent;
+    border-top-color: #FFB800;
+  }
+  #chick-bubble::before {
+    content: '';
+    position: absolute;
+    bottom: -7px; left: 50%;
+    transform: translateX(-50%);
+    border: 5px solid transparent;
+    border-top-color: #fff;
+    z-index: 1;
+  }
+
+  #chick-inner {
+    font-size: clamp(44px, 13vw, 68px);
+    line-height: 1;
+    display: inline-block;
+    transform-origin: bottom center;
+  }
+  #chick-inner.pop {
+    animation: chickPopIn 0.4s cubic-bezier(0.34,1.56,0.64,1) forwards;
+  }
+  @keyframes chickPopIn {
+    0%   { transform: scale(0) rotate(-20deg); opacity: 0; }
+    100% { transform: scale(1) rotate(0deg);   opacity: 1; }
+  }
+  #chick-inner.bob {
+    animation: chickBob 0.22s ease-in-out infinite;
+  }
+  @keyframes chickBob {
+    0%,100% { transform: scaleY(1)    scaleX(1)    translateY(0); }
+    50%      { transform: scaleY(0.82) scaleX(1.18) translateY(4px); }
+  }
+
+  /* chick-wrap slides; chick-inner bobs separately */
+  #chick-wrap.run-right { animation: chickSlideRight 1.0s cubic-bezier(0.3,0,0.8,1) forwards; }
+  #chick-wrap.run-left  { animation: chickSlideLeft  1.0s cubic-bezier(0.3,0,0.8,1) forwards; }
+  @keyframes chickSlideRight { from { transform: translateX(-50%); } to { transform: translateX(150vw); } }
+  @keyframes chickSlideLeft  { from { transform: translateX(-50%); } to { transform: translateX(-150vw); } }
+</style>
+</head>
+<body>
+<div id="game">
+
+  <div class="cloud" style="width:90px;height:26px;top:11%;left:4%;"></div>
+  <div class="cloud" style="width:62px;height:19px;top:17%;right:7%;"></div>
+  <div class="cloud" style="width:105px;height:30px;top:7%;left:54%;"></div>
+
+  <div id="score-display">0</div>
+
+  <div id="chicken-area">
+    <div id="chicken">🐔</div>
+    <div id="tap-hint">tap to lay!</div>
+  </div>
+
+  <div id="egg"></div>
+  <div id="splat"></div>
+  <div id="chick-wrap">
+    <div id="chick-bubble">Game Over!</div>
+    <div id="chick-inner">🐣</div>
+  </div>
+
+  <div id="basket-wrap" style="width:120px">
+    <svg id="basket" viewBox="0 0 120 70" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="60" cy="12" rx="58" ry="10" fill="#C8833A"/>
+      <ellipse cx="60" cy="12" rx="52" ry="7" fill="#E8A050"/>
+      <path d="M4,18 Q8,65 60,68 Q112,65 116,18 Z" fill="#C8833A"/>
+      <path d="M8,30 Q60,35 112,30" stroke="#A0621A" stroke-width="2" fill="none" opacity="0.7"/>
+      <path d="M10,42 Q60,48 110,42" stroke="#A0621A" stroke-width="2" fill="none" opacity="0.7"/>
+      <path d="M12,54 Q60,60 108,54" stroke="#A0621A" stroke-width="2" fill="none" opacity="0.7"/>
+      <line x1="30" y1="18" x2="24" y2="67" stroke="#A0621A" stroke-width="1.5" opacity="0.5"/>
+      <line x1="45" y1="18" x2="42" y2="68" stroke="#A0621A" stroke-width="1.5" opacity="0.5"/>
+      <line x1="60" y1="18" x2="60" y2="68" stroke="#A0621A" stroke-width="1.5" opacity="0.5"/>
+      <line x1="75" y1="18" x2="78" y2="68" stroke="#A0621A" stroke-width="1.5" opacity="0.5"/>
+      <line x1="90" y1="18" x2="96" y2="67" stroke="#A0621A" stroke-width="1.5" opacity="0.5"/>
+      <ellipse cx="60" cy="12" rx="44" ry="5" fill="#d4893e" opacity="0.45"/>
+    </svg>
+  </div>
+
+  <div id="ground"></div>
+  <div id="flash"></div>
+
+  <!-- USERNAME SCREEN -->
+  <div class="screen" id="username-screen">
+    <div class="screen-chicken">🐔</div>
+    <div class="username-box">
+      <div class="box-title">What's your name?</div>
+      <input id="username-input" type="text" maxlength="16" placeholder="Enter username" autocomplete="off" autocorrect="off" spellcheck="false"/>
+      <div id="username-error"></div>
+      <button class="btn" id="username-confirm-btn">Let's Play!</button>
+    </div>
+  </div>
+
+  <!-- START SCREEN -->
+  <div class="screen hidden" id="start-screen">
+    <div id="start-deco-chicken">🐔</div>
+    <div class="screen-title">Lay That Egg!</div>
+    <div id="start-playing-as">Playing as: <span id="start-username-label"></span></div>
+    <button class="btn play-btn" id="play-btn">▶ Play</button>
+    <div class="sec-row">
+      <button class="btn secondary" id="start-lb-btn">🏆 Leaderboard</button>
+      <button class="btn secondary" id="change-name-btn">✏️ Name</button>
+    </div>
+  </div>
+
+  <!-- GAME OVER SCREEN -->
+  <div class="screen hidden" id="gameover-screen">
+    <div class="screen-title">Aw, cluck!</div>
+    <div class="score-box">
+      <div class="score-label">Your score</div>
+      <div class="score-big" id="final-score">0</div>
+      <div class="new-best" id="new-best-label"></div>
+    </div>
+    <button class="btn play-btn" id="play-again-btn">▶ Play Again</button>
+    <div class="row">
+      <button class="btn secondary" id="go-lb-btn">🏆 Leaderboard</button>
+      <button class="btn secondary" id="go-home-btn">🏠 Menu</button>
+    </div>
+  </div>
+
+  <!-- LEADERBOARD SCREEN -->
+  <div class="screen hidden" id="leaderboard-screen">
+    <div class="screen-title" style="margin-bottom:4px">🏆 Leaderboard</div>
+    <div class="lb-box" id="lb-box">
+      <div class="lb-empty">No scores yet. Be the first!</div>
+    </div>
+    <button class="btn secondary" id="lb-back-btn" style="margin-top:4px">← Back</button>
+  </div>
+
+</div>
+
+<script>
+(function () {
+  /* ─── State machine ─── */
+  const S = { IDLE: 0, PLAYING: 1, EGG_FALLING: 2, GAME_OVER: 3, CRACKING: 4 };
+  let state = S.IDLE;
+  let score = 0;
+  let lbReturnTo = 'start'; // where back button on LB goes
+
+  /* ─── DOM ─── */
+  const $ = id => document.getElementById(id);
+  const gameEl        = $('game');
+  const scoreEl       = $('score-display');
+  const chickenArea   = $('chicken-area');
+  const chickenEl     = $('chicken');
+  const tapHintEl     = $('tap-hint');
+  const eggEl         = $('egg');
+  const splatEl       = $('splat');
+  const basketWrap    = $('basket-wrap');
+  const flashEl       = $('flash');
+  const usernameScreen= $('username-screen');
+  const startScreen   = $('start-screen');
+  const gameoverScreen= $('gameover-screen');
+  const lbScreen      = $('leaderboard-screen');
+  const usernameInput = $('username-input');
+  const usernameError = $('username-error');
+  const finalScoreEl      = $('final-score');
+  const newBestLabel      = $('new-best-label');
+  const lbBox             = $('lb-box');
+  const startUsernameLbl  = $('start-username-label');
+  const chickWrap         = $('chick-wrap');
+  const chickBubble       = $('chick-bubble');
+  const chickInner        = $('chick-inner');
+
+  /* ─── Storage ─── */
+  const LS_USER   = 'lte_username';
+  const LS_SCORES = 'lte_scores';
+
+  function getUsername()  { return localStorage.getItem(LS_USER) || ''; }
+  function saveUsername(n){ localStorage.setItem(LS_USER, n); }
+
+  function getScores() {
+    try { return JSON.parse(localStorage.getItem(LS_SCORES)) || []; }
+    catch { return []; }
+  }
+
+  function saveScore(name, pts) {
+    const scores = getScores();
+    scores.push({ name, score: pts, ts: Date.now() });
+    scores.sort((a,b) => b.score - a.score);
+    const top = scores.slice(0, 20);
+    localStorage.setItem(LS_SCORES, JSON.stringify(top));
+    return top;
+  }
+
+  function personalBest(name) {
+    const s = getScores().filter(e => e.name === name);
+    return s.length ? Math.max(...s.map(e => e.score)) : 0;
+  }
+
+  /* ─── Leaderboard render ─── */
+  const MEDALS = ['🥇','🥈','🥉'];
+  function renderLeaderboard() {
+    const scores = getScores();
+    const me = getUsername();
+    if (!scores.length) {
+      lbBox.innerHTML = '<div class="lb-empty">No scores yet. Be the first!</div>';
+      return;
+    }
+    lbBox.innerHTML = scores.slice(0, 15).map((e, i) => {
+      const rank = i < 3 ? `<span class="medal">${MEDALS[i]}</span>` : `#${i+1}`;
+      const isMe = e.name === me;
+      const youTag = isMe ? '<span id="lb-you-tag">(you)</span>' : '';
+      return `<div class="lb-row${isMe ? ' highlight' : ''}">
+        <div class="lb-rank">${rank}</div>
+        <div class="lb-name">${escHtml(e.name)}${youTag}</div>
+        <div class="lb-score">${e.score}</div>
+      </div>`;
+    }).join('');
+  }
+
+  function escHtml(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  /* ─── Screen helpers ─── */
+  const allScreens = [usernameScreen, startScreen, gameoverScreen, lbScreen];
+  function showOnly(el) { allScreens.forEach(s => s.classList.toggle('hidden', s !== el)); }
+  function hideAll()    { allScreens.forEach(s => s.classList.add('hidden')); }
+
+  /* ─── Username flow ─── */
+  function confirmUsername() {
+    const val = usernameInput.value.trim();
+    if (!val) { usernameError.textContent = 'Please enter a name!'; return; }
+    if (val.length < 2) { usernameError.textContent = 'At least 2 characters, please.'; return; }
+    usernameError.textContent = '';
+    saveUsername(val);
+    showStartScreen();
+  }
+
+  $('username-confirm-btn').addEventListener('click', confirmUsername);
+  usernameInput.addEventListener('keydown', e => { if (e.key === 'Enter') confirmUsername(); });
+
+  /* ─── Init ─── */
+  function showStartScreen() {
+    startUsernameLbl.textContent = getUsername();
+    showOnly(startScreen);
+  }
+
+  function init() {
+    if (!getUsername()) {
+      showOnly(usernameScreen);
+      setTimeout(() => usernameInput.focus(), 300);
+    } else {
+      showStartScreen();
+    }
+    initBasket();
+    startChickenIdle();
+  }
+
+  /* ─── Difficulty ─── */
+  function getDiff() {
+    // Continuous scaling: everything gets harder with every point
+    // Basket width: 120px → 55px, floors at 55
+    const width    = Math.max(55,  120 - score * 4);
+    // Basket speed: 2.2 → uncapped, +0.28 per point
+    const speed    = 2.2 + score * 0.28;
+    // Egg fall speed: 5.0 → uncapped, +0.35 per point
+    const eggSpeed = 5.0 + score * 0.35;
+    return { width, speed, eggSpeed };
+  }
+
+  /* ─── Basket oscillation ─── */
+  let basketX  = 0;
+  let basketVX = 0; // px per frame (signed)
+  let basketRaf = null;
+
+  function initBasket() {
+    const d = getDiff();
+    basketX = window.innerWidth / 2;
+    basketVX = d.speed * (Math.random() < 0.5 ? 1 : -1);
+    applyBasketPos();
+    basketWrap.style.width = d.width + 'px';
+  }
+
+  function applyBasketPos() {
+    basketWrap.style.left = basketX + 'px';
+  }
+
+  function startBasketLoop() {
+    if (basketRaf) cancelAnimationFrame(basketRaf);
+    tickBasket();
+  }
+
+  function stopBasketLoop() {
+    if (basketRaf) { cancelAnimationFrame(basketRaf); basketRaf = null; }
+  }
+
+  function tickBasket() {
+    const d = getDiff();
+    const half = d.width / 2;
+    const margin = 6; // px from edge
+
+    basketX += basketVX;
+
+    if (basketX - half <= margin) {
+      basketX = half + margin;
+      basketVX = Math.abs(basketVX);
+    } else if (basketX + half >= window.innerWidth - margin) {
+      basketX = window.innerWidth - margin - half;
+      basketVX = -Math.abs(basketVX);
+    }
+
+    // Gradually ramp to target speed (smooth acceleration after score change)
+    const targetSpeed = d.speed;
+    const curSpeed = Math.abs(basketVX);
+    if (curSpeed < targetSpeed) {
+      basketVX = (basketVX / curSpeed) * Math.min(curSpeed + 0.05, targetSpeed);
+    }
+
+    applyBasketPos();
+    basketRaf = requestAnimationFrame(tickBasket);
+  }
+
+  /* ─── Chicken ─── */
+  function startChickenIdle() {
+    chickenEl.style.animation = 'idleBounce 1.6s ease-in-out infinite';
+  }
+
+  function chickenLay() {
+    chickenEl.style.animation = 'none';
+    void chickenEl.offsetWidth;
+    chickenEl.classList.add('lay-anim');
+    chickenEl.addEventListener('animationend', () => {
+      chickenEl.classList.remove('lay-anim');
+      startChickenIdle();
+    }, { once: true });
+  }
+
+  /* ─── Egg fall ─── */
+  let eggY = 0, eggX = 0, eggSpeed = 0, eggRaf = null;
+
+  function layEgg() {
+    if (state !== S.PLAYING) return;
+    state = S.EGG_FALLING;
+
+    chickenLay();
+    tapHintEl.style.opacity = '0';
+
+    const cr = chickenArea.getBoundingClientRect();
+    eggX = cr.left + cr.width / 2;
+    eggY = cr.bottom - 12;
+    eggEl.style.left = eggX + 'px';
+    eggEl.style.top  = eggY + 'px';
+    eggEl.style.display = 'block';
+    eggEl.classList.add('wobble');
+
+    eggSpeed = getDiff().eggSpeed;
+    if (eggRaf) cancelAnimationFrame(eggRaf);
+    eggRaf = requestAnimationFrame(fallTick);
+  }
+
+  function fallTick() {
+    eggY += eggSpeed;
+    eggEl.style.top = eggY + 'px';
+
+    const eR = eggEl.getBoundingClientRect();
+    const bR = basketWrap.getBoundingClientRect();
+    const cx = eR.left + eR.width / 2;
+
+    if (eR.bottom >= bR.top + 6) {
+      if (cx >= bR.left && cx <= bR.right) {
+        catchEgg(); return;
+      }
+      if (eR.bottom >= window.innerHeight + 20 || eR.bottom >= bR.bottom + 4) {
+        missEgg(); return;
+      }
+    }
+    eggRaf = requestAnimationFrame(fallTick);
+  }
+
+  function catchEgg() {
+    score++;
+    scoreEl.textContent = score;
+    scoreEl.classList.remove('pop');
+    void scoreEl.offsetWidth;
+    scoreEl.classList.add('pop');
+
+    const eR = eggEl.getBoundingClientRect();
+    const catchX = eR.left + eR.width / 2;
+    const catchY = eR.top;
+
+    eggEl.style.display = 'none';
+    eggEl.classList.remove('wobble');
+
+    // Apply new difficulty immediately after each catch
+    const d = getDiff();
+    basketWrap.style.width = d.width + 'px';
+    const sign = basketVX >= 0 ? 1 : -1;
+    basketVX = sign * d.speed;
+    console.log(`Score ${score} → width=${d.width}px  basketSpeed=${d.speed.toFixed(2)}  eggSpeed=${d.eggSpeed.toFixed(2)}`);
+
+    basketWrap.classList.remove('catch');
+    void basketWrap.offsetWidth;
+    basketWrap.classList.add('catch');
+    setTimeout(() => basketWrap.classList.remove('catch'), 350);
+
+    triggerFlash('gold');
+    state = S.PLAYING;
+    tapHintEl.style.opacity = '1';
+  }
+
+  function missEgg() {
+    state = S.GAME_OVER;
+    stopBasketLoop();
+    eggEl.classList.remove('wobble');
+
+    const eR = eggEl.getBoundingClientRect();
+    const impactX = eR.left + eR.width / 2;
+    // Snap egg to ground level
+    const groundY = window.innerHeight - 28 - 52;
+
+    // 1. Egg shakes at impact
+    splatEl.style.left      = impactX + 'px';
+    splatEl.style.top       = groundY + 'px';
+    splatEl.style.fontSize  = '52px';
+    splatEl.style.transform = 'translateX(-50%)';
+    splatEl.style.opacity   = '1';
+    splatEl.innerHTML       = '🥚';
+    eggEl.style.display     = 'none';
+    splatEl.classList.remove('show', 'crack-miss');
+    void splatEl.offsetWidth;
+    splatEl.classList.add('crack-miss');
+
+    // 2. Crack open → 🍳 + red flash
+    setTimeout(() => {
+      splatEl.innerHTML = '🍳';
+      triggerFlash('red');
+    }, 320);
+
+    // 3. Egg disappears, baby chick pops out
+    setTimeout(() => {
+      splatEl.style.display = 'none';
+      splatEl.classList.remove('crack-miss');
+
+      const goRight = impactX < window.innerWidth / 2;
+
+      // Position chick at impact spot, above ground
+      chickWrap.style.left    = impactX + 'px';
+      chickWrap.style.bottom  = '36px';
+      chickWrap.style.top     = '';
+      chickWrap.style.display = 'flex';
+      chickWrap.className     = 'visible';
+      chickBubble.className  = '';      // hide bubble initially
+      chickInner.style.transform = goRight ? 'scaleX(1)' : 'scaleX(-1)';
+      chickInner.className   = 'pop';
+
+      // 4. Bubble appears after chick pops in
+      setTimeout(() => { chickBubble.classList.add('show'); }, 280);
+
+      // 5. Start waddling off screen
+      setTimeout(() => {
+        chickInner.classList.remove('pop');
+        chickInner.classList.add('bob');
+        chickBubble.classList.remove('show'); // hide bubble as chick runs
+        chickWrap.classList.remove('run-right','run-left');
+        void chickWrap.offsetWidth;
+        chickWrap.classList.add(goRight ? 'run-right' : 'run-left');
+      }, 900);
+
+      // 6. Game over card
+      setTimeout(() => {
+        chickWrap.className = '';
+        chickWrap.style.display = 'none';
+        chickInner.className = '';
+        showGameOver();
+      }, 1950);
+    }, 560);
+  }
+
+  function showGameOver() {
+    const me = getUsername();
+    const prevBest = personalBest(me);
+    saveScore(me, score);
+    const isNew = score > prevBest && score > 0;
+
+    finalScoreEl.textContent = score;
+    newBestLabel.textContent = isNew ? '🎉 New personal best!' : (prevBest > 0 ? `Best: ${prevBest}` : '');
+    showOnly(gameoverScreen);
+  }
+
+  /* ─── Start / restart ─── */
+  function startGame() {
+    score = 0;
+    scoreEl.textContent = '0';
+    eggEl.style.display = 'none';
+    eggEl.classList.remove('wobble');
+    splatEl.classList.remove('show', 'crack-miss');
+    splatEl.style.display = 'none';
+    chickWrap.className = '';
+    chickWrap.style.display = 'none';
+    chickInner.className = '';
+    chickBubble.className = '';
+    tapHintEl.style.opacity = '1';
+    startChickenIdle();
+    hideAll();
+    initBasket();
+    startChickenIdle();
+    startBasketLoop();
+    state = S.PLAYING;
+  }
+
+  /* ─── Flash ─── */
+  function triggerFlash(cls) {
+    flashEl.className = '';
+    void flashEl.offsetWidth;
+    flashEl.className = cls;
+  }
+
+  /* ─── Input ─── */
+  function handleTap(e) {
+    e.preventDefault();
+    if (state === S.IDLE) return;
+    if (state === S.PLAYING) { layEgg(); return; }
+  }
+
+  gameEl.addEventListener('pointerdown', handleTap, { passive: false });
+  gameEl.addEventListener('contextmenu', e => e.preventDefault());
+
+  $('play-btn').addEventListener('click', e => { e.stopPropagation(); startGame(); });
+
+  $('go-lb-btn').addEventListener('click', e => {
+    e.stopPropagation();
+    lbReturnTo = 'gameover';
+    renderLeaderboard();
+    showOnly(lbScreen);
+  });
+
+  $('start-lb-btn').addEventListener('click', e => {
+    e.stopPropagation();
+    lbReturnTo = 'start';
+    renderLeaderboard();
+    showOnly(lbScreen);
+  });
+
+  $('go-home-btn').addEventListener('click', e => {
+    e.stopPropagation();
+    showStartScreen();
+  });
+
+  $('lb-back-btn').addEventListener('click', e => {
+    e.stopPropagation();
+    if (lbReturnTo === 'gameover') showOnly(gameoverScreen);
+    else showOnly(startScreen);
+  });
+
+  $('change-name-btn').addEventListener('click', e => {
+    e.stopPropagation();
+    usernameInput.value = getUsername();
+    usernameError.textContent = '';
+    showOnly(usernameScreen);
+    setTimeout(() => usernameInput.focus(), 300);
+  });
+
+  // After game over → back to start, refresh username label
+  $('play-again-btn').addEventListener('click', e => { e.stopPropagation(); startGame(); });
+
+  /* ─── Boot ─── */
+  init();
+})();
+</script>
+</body>
+</html>
