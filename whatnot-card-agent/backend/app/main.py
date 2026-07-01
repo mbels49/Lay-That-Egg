@@ -7,7 +7,13 @@ from app.card_matcher import match_text
 from app.ocr import extract_text_from_base64
 from app.pricing.factory import get_market_price
 from app.recommend import compute_recommendation
-from app.schemas import IdentifyRequest, IdentifyResponse
+from app.schemas import (
+    CardMatch,
+    IdentifyRequest,
+    IdentifyResponse,
+    ProductPriceRequest,
+    ProductPriceResponse,
+)
 
 app = FastAPI(title="Whatnot Card Auction Assistant")
 
@@ -53,6 +59,22 @@ def identify(payload: IdentifyRequest) -> IdentifyResponse:
     return IdentifyResponse(
         card=card,
         current_bid=current_bid,
+        market_price=market_price,
+        recommendation=recommendation,
+    )
+
+
+@app.post("/api/product-price", response_model=ProductPriceResponse)
+def product_price(payload: ProductPriceRequest) -> ProductPriceResponse:
+    """Generic version of /api/identify for arbitrary eBay listings — no
+    fixed card catalog, the scraped title is used as the pricing query directly.
+    """
+    query = CardMatch(matched=True, name=payload.title, category="other", confidence=1.0, raw_text=payload.title)
+    market_price = get_market_price(query)
+    recommendation = compute_recommendation(market_price, payload.margin_pct)
+
+    return ProductPriceResponse(
+        query=payload.title,
         market_price=market_price,
         recommendation=recommendation,
     )

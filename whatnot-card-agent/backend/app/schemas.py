@@ -43,3 +43,16 @@ class IdentifyResponse(BaseModel):
     current_bid: Optional[float] = None
     market_price: MarketPrice
     recommendation: Recommendation
+
+
+class ProductPriceRequest(BaseModel):
+    # Raw eBay listing title, scraped straight from the DOM as you scroll —
+    # no fixed catalog to match against since eBay covers arbitrary products.
+    title: str
+    margin_pct: Optional[float] = None
+
+
+class ProductPriceResponse(BaseModel):
+    query: str
+    market_price: MarketPrice
+    recommendation: Recommendation

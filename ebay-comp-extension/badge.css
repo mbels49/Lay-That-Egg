@@ -1,0 +1,24 @@
+.wca-badge {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 4px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgba(20, 20, 20, 0.85);
+  color: #fff;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  width: fit-content;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.wca-badge .wca-badge-avg {
+  opacity: 0.85;
+}
+
+.wca-badge .wca-badge-offer {
+  color: #7CFC9B;
+}
