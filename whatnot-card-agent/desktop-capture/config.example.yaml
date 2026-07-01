@@ -1,0 +1,7 @@
+# Copy to config.yaml. Left blank, capture.py will prompt you to drag-select
+# a region on first run and save it here for next time.
+region: null # [left, top, width, height]
+
+backend_url: "http://127.0.0.1:8787"
+poll_seconds: 4
+margin_pct: 30
