@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "Whatnot Card Auction Assistant",
+  "version": "0.1.0",
+  "description": "Overlays market price + suggested max bid for the card currently up for auction on Whatnot.",
+  "permissions": ["storage"],
+  "host_permissions": ["https://*.whatnot.com/*", "http://127.0.0.1:8787/*", "http://localhost:8787/*"],
+  "content_scripts": [
+    {
+      "matches": ["https://*.whatnot.com/*"],
+      "js": ["content.js"],
+      "css": ["overlay.css"],
+      "run_at": "document_idle"
+    }
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html"
+  }
+}

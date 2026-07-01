@@ -1,0 +1,32 @@
+[
+  {
+    "name": "Charizard VMAX",
+    "set_name": "Champion's Path",
+    "category": "pokemon",
+    "aliases": ["charizard vmax rainbow", "charizard vmax cpath"]
+  },
+  {
+    "name": "Pikachu Illustrator",
+    "set_name": "CoroCoro Promo",
+    "category": "pokemon",
+    "aliases": ["pikachu illustrator promo"]
+  },
+  {
+    "name": "Mike Trout",
+    "set_name": "2011 Topps Update",
+    "category": "sports",
+    "aliases": ["mike trout rookie", "mike trout rc"]
+  },
+  {
+    "name": "Michael Jordan",
+    "set_name": "1986 Fleer",
+    "category": "sports",
+    "aliases": ["jordan 1986 fleer rookie", "mj fleer rc"]
+  },
+  {
+    "name": "LeBron James",
+    "set_name": "2003 Topps Chrome",
+    "category": "sports",
+    "aliases": ["lebron rookie topps chrome"]
+  }
+]

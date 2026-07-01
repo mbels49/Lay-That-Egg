@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "eBay Comp Assistant",
+  "version": "0.1.0",
+  "description": "As you scroll eBay listings, shows an average sale price and suggested offer for each item.",
+  "permissions": ["storage"],
+  "host_permissions": ["https://*.ebay.com/*", "http://127.0.0.1:8787/*", "http://localhost:8787/*"],
+  "content_scripts": [
+    {
+      "matches": ["https://*.ebay.com/*"],
+      "js": ["content.js"],
+      "css": ["badge.css"],
+      "run_at": "document_idle"
+    }
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html"
+  }
+}

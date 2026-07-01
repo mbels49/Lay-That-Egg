@@ -1,0 +1,49 @@
+#wca-overlay {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 2147483647;
+  background: rgba(20, 20, 20, 0.9);
+  color: #fff;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 13px;
+  border-radius: 10px;
+  padding: 10px 14px;
+  min-width: 220px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+}
+
+#wca-overlay .wca-header {
+  font-weight: 700;
+  margin-bottom: 6px;
+  font-size: 12px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+
+#wca-overlay .wca-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 2px 0;
+}
+
+#wca-overlay .wca-label {
+  opacity: 0.7;
+}
+
+#wca-overlay .wca-highlight {
+  font-weight: 700;
+  color: #7CFC9B;
+  border-top: 1px solid rgba(255, 255, 255, 0.15);
+  margin-top: 4px;
+  padding-top: 6px;
+}
+
+#wca-overlay .wca-note {
+  margin-top: 6px;
+  font-size: 10px;
+  opacity: 0.5;
+}

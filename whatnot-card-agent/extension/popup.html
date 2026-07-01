@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; width: 280px; padding: 12px; font-size: 13px; }
+    label { display: block; margin-top: 10px; font-weight: 600; }
+    input[type="text"], input[type="number"] { width: 100%; box-sizing: border-box; padding: 4px; margin-top: 2px; }
+    .hint { font-size: 11px; opacity: 0.6; margin-top: 2px; }
+    button { margin-top: 12px; width: 100%; padding: 6px; }
+    #status { margin-top: 8px; font-size: 11px; }
+  </style>
+</head>
+<body>
+  <label><input type="checkbox" id="enabled" /> Enabled</label>
+
+  <label for="backendUrl">Backend URL</label>
+  <input type="text" id="backendUrl" />
+
+  <label for="titleSelector">Listing title CSS selector</label>
+  <input type="text" id="titleSelector" />
+  <div class="hint">Right-click the card title on a live Whatnot auction &rarr; Inspect &rarr; copy selector.</div>
+
+  <label for="bidSelector">Current bid CSS selector</label>
+  <input type="text" id="bidSelector" />
+  <div class="hint">Same trick, but on the current-bid amount.</div>
+
+  <label for="marginPct">Margin below market value (%)</label>
+  <input type="number" id="marginPct" min="0" max="90" />
+
+  <button id="save">Save</button>
+  <div id="status"></div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
