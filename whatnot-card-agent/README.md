@@ -57,6 +57,20 @@ extension path (which reads the DOM directly, no OCR needed).
 
 Check it's alive: `curl http://127.0.0.1:8787/api/health`
 
+There's also a sealed-box rip-vs-hold evaluator, separate from the
+live-auction flow above: `GET /api/box-eval/{product_id}` returns the
+box's top chase cards (raw + graded pricing, PSA/BGS/CGC population) and
+a computed rip EV vs. the sealed box price, e.g.:
+
+```bash
+curl http://127.0.0.1:8787/api/box-eval/topps-chrome-baseball-2024
+```
+
+Backed by `app/data/box_database.sample.json` for now — see the
+`TODO(tomorrow)` in `app/box_eval.py` for wiring up real population/comp
+feeds. The `recommendation` and `summary_text` are computed from the
+data (EV vs. sealed price margin, population growth trend), not stored.
+
 ### 2. Browser extension (desktop Whatnot tabs)
 
 1. Go to `chrome://extensions`, enable Developer Mode, "Load unpacked", select `extension/`.

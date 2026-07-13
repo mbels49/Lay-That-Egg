@@ -1,13 +1,15 @@
 import re
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.box_eval import BoxNotFoundError, evaluate_box
 from app.card_matcher import match_text
 from app.ocr import extract_text_from_base64
 from app.pricing.factory import get_market_price
 from app.recommend import compute_recommendation
 from app.schemas import (
+    BoxEvaluationResponse,
     CardMatch,
     IdentifyRequest,
     IdentifyResponse,
@@ -78,3 +80,15 @@ def product_price(payload: ProductPriceRequest) -> ProductPriceResponse:
         market_price=market_price,
         recommendation=recommendation,
     )
+
+
+@app.get("/api/box-eval/{product_id}", response_model=BoxEvaluationResponse)
+def box_eval(product_id: str) -> BoxEvaluationResponse:
+    """Sealed-box rip-vs-hold evaluation: top chase cards for the product
+    (pricing + population data) plus a rip EV computed against the sealed
+    box price.
+    """
+    try:
+        return evaluate_box(product_id)
+    except BoxNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
