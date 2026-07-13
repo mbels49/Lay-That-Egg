@@ -1,0 +1,48 @@
+[
+  {
+    "box": {
+      "product_id": "topps-chrome-baseball-2024",
+      "name": "2024 Topps Chrome Baseball Hobby Box",
+      "manufacturer": "Topps",
+      "sport": "Baseball",
+      "release_date": "2024-03-15",
+      "box_art_image_url": null,
+      "sealed_box_avg_price": 189.99,
+      "sealed_box_sample_size": 42
+    },
+    "top_cards": [
+      {
+        "card_id": "2024-topps-chrome-baseball-shohei-ohtani-1",
+        "player_name": "Shohei Ohtani",
+        "card_number": "1",
+        "variant": "Base Refractor",
+        "image_url": null,
+        "pricing": {
+          "raw": {
+            "avg_sale_price": 245.00,
+            "median_sale_price": 220.00,
+            "sample_size": 87,
+            "last_sold_date": "2026-07-09",
+            "last_sold_price": 260.00
+          },
+          "graded": {
+            "PSA10": { "avg_sale_price": 1850.00, "sample_size": 34 },
+            "PSA9":  { "avg_sale_price": 620.00,  "sample_size": 51 },
+            "BGS9.5": { "avg_sale_price": 1400.00, "sample_size": 12 }
+          }
+        },
+        "population": {
+          "PSA": { "10": 34, "9": 51, "8": 22, "auth": 3, "total": 118 },
+          "BGS": { "9.5": 12, "9": 30, "total": 61 },
+          "CGC": { "10": 8, "9.5": 15, "total": 40 },
+          "pop_growth_30d_pct": 6.2
+        },
+        "rank_in_product": 1
+      }
+    ],
+    "ev_inputs": {
+      "rip_ev_raw": 310.00,
+      "rip_ev_blended": 480.00
+    }
+  }
+]
