@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import db from "@/lib/db";
+import db, { ensureSchema } from "@/lib/db";
 
 // Returns every pick joined with its game info, ordered chronologically,
 // so the client can build streak/head-to-head views without extra round trips.
 export async function GET(req: NextRequest) {
+  await ensureSchema();
   const { searchParams } = new URL(req.url);
   const sport = searchParams.get("sport");
 
@@ -35,13 +36,13 @@ export async function GET(req: NextRequest) {
     JOIN games ON games.id = picks.game_id
     WHERE 1=1
   `;
-  const params: Record<string, string> = {};
+  const args: Record<string, string> = {};
   if (sport) {
-    query += " AND picks.sport = @sport";
-    params.sport = sport;
+    query += " AND picks.sport = :sport";
+    args.sport = sport;
   }
   query += " ORDER BY games.game_date ASC";
 
-  const rows = db.prepare(query).all(params);
-  return NextResponse.json({ history: rows });
+  const result = await db.execute({ sql: query, args });
+  return NextResponse.json({ history: result.rows });
 }
